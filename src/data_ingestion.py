@@ -6,6 +6,7 @@ import pandas as pd
 from PIL import Image
 
 from pathlib import Path
+import ipdb
 
 
 
@@ -27,6 +28,7 @@ def extract_data():
 
 def ingest_data():
     extract_data()
+    dataset_path = Path("data/xray_dataset_covid19")
 
     records = []
 
@@ -37,14 +39,16 @@ def ingest_data():
             if not folder.exists():
                 raise FileNotFoundError(folder)
 
-            for path in sorted(folder.iterdir()):
-                if path.suffix not in [".png", "jpg", "jpeg"]:
-                    continue
+            image_files = [path for path in sorted(folder.iterdir()) if path.is_file() and path.suffix.lower() in [".png", ".jpg", ".jpeg"]]
+
+            # for path in sorted(folder.iterdir()):
+            #     if path.suffix not in [".png", ".jpg", ".jpeg"]:
+            #         continue
+            for path in image_files:
                 try:
                     with Image.open(path) as image:
                         width, height = image.size
                         model = image.mode
-
                         image.load()
 
                     records.append({
@@ -57,14 +61,18 @@ def ingest_data():
                         "height": height,
 
                     })
+                    # ipdb.set_trace()
+                    
                 except Exception as error:
                     print(f"Invalid image: {path}")
                     print(f"Error: {error}")
     return pd.DataFrame(records)
-
+    
 
 if __name__ == "__main__":
     df = ingest_data()
+
+    
 
     print(f"\nFirst 5 records")
     print(df.head())
